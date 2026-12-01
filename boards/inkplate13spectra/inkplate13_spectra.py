@@ -845,11 +845,12 @@ class Inkplate(ImagePaletteMixin):
     def read_battery(self):
         self.VBAT_EN.digital_write(1)
         # Probably don't need to delay since MicroPython is slow, but we do it anyway.
-        time.sleep_ms(1)
-        value = self.VBAT.read()
+        time.sleep_ms(5)
+        # read_uv() uses the ESP32's own ADC calibration, as the Arduino library does.
+        # The divider halves the battery voltage.
+        microvolts = self.VBAT.read_uv()
         self.VBAT_EN.digital_write(0)
-        result = (value / 4095.0) * 1.1 * 3.548133892 * 2
-        return result
+        return microvolts * 2 / 1000000
 
     def draw_bitmap(self, x, y, data, w, h, c=BLACK):
         c = self._map_color(c)
