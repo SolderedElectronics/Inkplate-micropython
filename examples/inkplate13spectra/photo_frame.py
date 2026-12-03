@@ -51,9 +51,6 @@ else:
         path = "/sd/" + pictures[picture_number]
         try:
             inkplate.draw_image(path, 0, 0, dither=True)
-        except ValueError:
-            # This firmware cannot dither a picture as wide as the screen, so draw it without dithering
-            inkplate.draw_image(path, 0, 0, dither=False)
         except OSError:
             inkplate.print_text(50, 80, "Could not open the picture")
         picture_number += 1
