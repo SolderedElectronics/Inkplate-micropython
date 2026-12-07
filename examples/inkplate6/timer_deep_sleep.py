@@ -32,7 +32,7 @@ inkplate.begin()
 # Draw the counter
 inkplate.clear_display()
 inkplate.set_text_size(3)
-inkplate.set_cursor(100, 260)
+inkplate.set_cursor(116, 264)
 inkplate.print("Wake-up number " + str(wake_count))
 
 # A full refresh. The picture stays on the screen while the board sleeps.

@@ -42,9 +42,9 @@ inkplate.begin()
 inkplate.clear_display()
 # Size 3, so the longest line, "Woken by: WakeUp button", still fits on the screen
 inkplate.set_text_size(2)
-inkplate.set_cursor(100, 240)
+inkplate.set_cursor(195, 246)
 inkplate.print("Wake-up number " + str(wake_count))
-inkplate.set_cursor(100, 300)
+inkplate.set_cursor(195, 306)
 inkplate.print("Woken by: " + reason_text)
 inkplate.display()
 

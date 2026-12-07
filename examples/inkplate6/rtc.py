@@ -51,9 +51,9 @@ while True:
     date_text = "{:02d}.{:02d}.{}".format(data["day"], data["month"], data["year"])
 
     # The time, the weekday and the date
-    inkplate.print_text(100, 50, time_text)
-    inkplate.print_text(100, 230, WEEKDAYS[data["weekday"]])
-    inkplate.print_text(100, 410, date_text)
+    inkplate.print_text(130, 70, time_text)
+    inkplate.print_text(130, 250, WEEKDAYS[data["weekday"]])
+    inkplate.print_text(130, 430, date_text)
 
     # Send only what changed
     inkplate.partial_update()

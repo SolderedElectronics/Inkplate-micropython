@@ -102,11 +102,11 @@ code = weather["current"]["weather_code"]
 # Draw the card: one line for each value, all in the same size
 inkplate.clear_display()
 inkplate.set_text_size(3)
-inkplate.print_text(60, 50, CITY)
-inkplate.print_text(60, 150, "Temperature: {:.1f} C".format(temperature))
-inkplate.print_text(60, 250, describe(code))
-inkplate.print_text(60, 350, "Humidity: " + str(humidity) + " %")
-inkplate.print_text(60, 450, "Wind: {:.1f} km/h".format(wind))
+inkplate.print_text(96, 65, CITY)
+inkplate.print_text(96, 165, "Temperature: {:.1f} C".format(temperature))
+inkplate.print_text(96, 265, describe(code))
+inkplate.print_text(96, 365, "Humidity: " + str(humidity) + " %")
+inkplate.print_text(96, 465, "Wind: {:.1f} km/h".format(wind))
 
 # Send the frame buffer to the screen
 inkplate.display()

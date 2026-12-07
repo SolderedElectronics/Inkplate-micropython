@@ -60,11 +60,11 @@ response.close()
 server_id = answer["id"]
 
 # Draw the result: one line for each value, all in the same size
-inkplate.set_text_size(3)
-inkplate.print_text(60, 100, "POST request")
-inkplate.print_text(60, 200, "Sent: " + str(temperature) + " C")
-inkplate.print_text(60, 300, "Status: " + str(status))
-inkplate.print_text(60, 400, "Server id: " + str(server_id))
+inkplate.set_text_size(4)
+inkplate.print_text(124, 65, "POST request")
+inkplate.print_text(124, 195, "Sent: " + str(temperature) + " C")
+inkplate.print_text(124, 325, "Status: " + str(status))
+inkplate.print_text(124, 455, "Server id: " + str(server_id))
 
 # Send the frame buffer to the screen
 inkplate.display()
