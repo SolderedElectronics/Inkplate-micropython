@@ -222,7 +222,6 @@ class InkplateMono(framebuf.FrameBuffer):
 
         # Clean the display (I2S DMA); rep counts (5/15/1/15/1/15/1/15/1) are specific to
         # this board -- different from Inkplate6's (1/18/1/18/1/18/1/18).
-        t0 = time.ticks_ms()
         ip.clean(0, 5)
         ip.clean(1, 15)
         ip.clean(2, 1)
@@ -237,7 +236,6 @@ class InkplateMono(framebuf.FrameBuffer):
         # (firmware/usermods/inkplate/epd_i2s.c, waveform.c) -- 4 black-push phases + 1
         # black/white phase driven in C (inkplatemodule.c's inkplate_mono_display
         # special-cases this board to 4 instead of the usual 5).
-        t1 = time.ticks_ms()
         ip.mono_display(self._framebuf)
 
         # 230us delay before the separate discharge pass; pattern index 2 (0x00)
@@ -245,11 +243,6 @@ class InkplateMono(framebuf.FrameBuffer):
         time.sleep_us(230)
         ip.clean(2, 1)
 
-        t2 = time.ticks_ms()
-        tc = time.ticks_diff(t1, t0)
-        td = time.ticks_diff(t2, t1)
-        tt = time.ticks_diff(t2, t0)
-        print("Mono: clean %dms, draw %dms, total %dms" % (tc, td, tt))
 
         ip.i2s_deinit()
         ip.power_off()
@@ -277,7 +270,6 @@ class InkplateGS4(framebuf.FrameBuffer):
         ip.i2s_init()
 
         # Clean the display (I2S DMA); same clean sequence as InkplateMono.display().
-        t0 = time.ticks_ms()
         ip.clean(0, 5)
         ip.clean(1, 15)
         ip.clean(2, 1)
@@ -290,14 +282,8 @@ class InkplateGS4(framebuf.FrameBuffer):
 
         # The display gets written via I2S DMA + the C waveform engine
         # (firmware/usermods/inkplate/epd_i2s.c, waveform.c) -- 9 phases driven in C.
-        t1 = time.ticks_ms()
         ip.gs_display(self._framebuf)
 
-        t2 = time.ticks_ms()
-        tc = time.ticks_diff(t1, t0)
-        td = time.ticks_diff(t2, t1)
-        tt = time.ticks_diff(t2, t0)
-        print("GS4: clean %dms, draw %dms, total %dms" % (tc, td, tt))
 
         # Trailing HiZ park pattern (clean(3, 1)); no extra vscan_start() call after --
         # unlike Inkplate6, this board doesn't do one.
@@ -336,9 +322,7 @@ class InkplatePartial:
         ip.power_on()
         ip.i2s_init()
 
-        t0 = time.ticks_ms()
         ip.partial_display(self._framebuf, self._base._framebuf)
-        t1 = time.ticks_ms()
 
         # Tail sequence: clean(2, 2), clean(3, 1), then a bare vscan_start() -- unlike
         # Inkplate6's partial driver, this board does call vscan_start() here.
@@ -348,8 +332,6 @@ class InkplatePartial:
         ip.i2s_deinit()
         ip.power_off()
 
-        td = time.ticks_diff(t1, t0)
-        print("Partial: draw %dms" % td)
 
 
 # Gfx/text/image draw methods come from shared/mixins/inkplate_{gfx,text,image_gs4}_mixin.py.

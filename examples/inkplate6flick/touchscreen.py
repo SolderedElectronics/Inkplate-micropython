@@ -1,45 +1,44 @@
-"""Use the touchscreen on Inkplate6FLICK.
+# Print the position of every touch on the Inkplate 6FLICK to the terminal.
+# Connection: none, the screen and the touchscreen are on the board. Power and upload over USB-C.
+# Board:      Soldered Inkplate 6FLICK, running the Inkplate MicroPython firmware
+# Library:    inkplate6_flick, installed with mpremote mip
 
-Draws a random rectangle on screen which disappears when pressed, then a new
-one is randomly drawn again.
-"""
-
-# Include needed libraries
+# Pull in the Inkplate library
 from inkplate6_flick import Inkplate
 
-import random
+# Black and white mode: a colour is BLACK or WHITE
+inkplate = Inkplate(Inkplate.INKPLATE_1BIT)
 
-# Create Inkplate object in 1-bit mode, black and white colors only
-display = Inkplate(Inkplate.INKPLATE_1BIT)
+# Write the text and send it to the screen
+inkplate.begin()
+inkplate.clear_display()
+inkplate.set_text_size(4)
+inkplate.set_cursor(170, 341)
+inkplate.print("Touch the screen")
+inkplate.display()
 
-display.begin()
+# Switch the touchscreen on. ts_init() answers False if the chip did not answer,
+# and then the script stops here.
+if not inkplate.ts_init():
+    print("The touchscreen did not start")
+    raise SystemExit
+print("Touch the screen")
 
-# Initialize the touchscreen
-display.ts_init(1)
+# Room for the positions of two fingers
+x = [0, 0]
+y = [0, 0]
 
-rand_x = random.randint(0, 924)
-rand_y = random.randint(0, 658)
-
-# Draw a rectangle right in the middle of the screen and show it
-display.draw_rect(rand_x, rand_y, 100, 100, 1)
-display.display()
-
-
-# Every time the user touches that rectangle, print a message
-# The messages get printed to the terminal where the script was ran from
-# After each successful press, a new rectangle is drawn randomly on the screen
-# Create the variable which counts how many times the rectangle was touched
-counter = 0
 while True:
-    # If a touch on the square was detected
-    if display.touch_in_area(rand_x, rand_y, 100, 100):
-        # Increment the counter and print a message
-        counter += 1
-        print("Touch detected! Touch #: " + str(counter))
-        rand_x = random.randint(0, 924)
-        rand_y = random.randint(0, 658)
-        display.clear_display()
-        # Draw a rectangle on the screen and show it
-        display.draw_rect(rand_x, rand_y, 100, 100, 1)
+    # Do something only when the touchscreen has news: a touch, a move or a lift
+    if inkplate.ts_available():
+        # Read the positions. fingers is how many fingers are on the screen.
+        fingers = inkplate.ts_get_data(x, y)
 
-        display.partial_update()
+        if fingers == 0:
+            print("Released")
+        else:
+            # One position for every finger
+            line = "Fingers: " + str(fingers)
+            for i in range(fingers):
+                line = line + "   x = " + str(x[i]) + ", y = " + str(y[i])
+            print(line)

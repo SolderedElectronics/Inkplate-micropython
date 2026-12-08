@@ -1,28 +1,35 @@
-"""Turn on the frontlight and ramp its brightness up and down."""
+# Make the Inkplate 6FLICK frontlight brighter and dimmer, over and over.
+# Connection: none, the frontlight is on the board. Power and upload over USB-C.
+# Board:      Soldered Inkplate 6FLICK, running the Inkplate MicroPython firmware
+# Library:    inkplate6_flick, installed with mpremote mip
 
-# Include required libraries
-from inkplate6_flick import Inkplate
+# Pull in the time module for the pauses, and the Inkplate library
 import time
+from inkplate6_flick import Inkplate
 
-# Create Inkplate object in 1-bit (black and white) mode
-display = Inkplate(Inkplate.INKPLATE_1BIT)
+# Black and white mode: a colour is BLACK or WHITE
+inkplate = Inkplate(Inkplate.INKPLATE_1BIT)
 
-# Initialize the display, needs to be called only once
-display.begin()
+# Something to read under the light
+inkplate.begin()
+inkplate.clear_display()
+inkplate.set_text_size(5)
+inkplate.set_cursor(260, 319)
+inkplate.print("Frontlight")
+inkplate.display()
 
-# Enable the frontlight
-display.set_frontlight(True)
+# Switch the frontlight on
+inkplate.set_frontlight(True)
 
-# Frontlight brightness can be set from 0 (dimmest) to 63 (brightest)
-display.set_frontlight_brightness(0)
+while True:
+    # From off to the brightest, one step every 50 ms
+    for level in range(0, 64):
+        inkplate.set_frontlight_brightness(level)
+        print(level)
+        time.sleep_ms(50)
 
-# Gradually increase the brightness, then decrease it back down
-for i in range(0, 64):
-    display.set_frontlight_brightness(i)
-    time.sleep(0.05)
-for i in range(63, -1, -1):
-    display.set_frontlight_brightness(i)
-    time.sleep(0.05)
-
-# Turn the frontlight off
-display.set_frontlight(False)
+    # And back down to off
+    for level in range(63, -1, -1):
+        inkplate.set_frontlight_brightness(level)
+        print(level)
+        time.sleep_ms(50)
