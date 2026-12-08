@@ -1,15 +1,27 @@
-"""Display text on the screen."""
+# Show "Hello World!" on the Inkplate 6FLICK e-paper display.
+# Connection: none, the screen is on the board. Power and upload over USB-C.
+# Board:      Soldered Inkplate 6FLICK, running the Inkplate MicroPython firmware
+# Library:    inkplate6_flick, installed with mpremote mip (see the Set up the board page)
 
-from inkplate6_flick import Inkplate  # Include the Inkplate module
+# Pull in the Inkplate library
+from inkplate6_flick import Inkplate
 
-inkplate = Inkplate(Inkplate.INKPLATE_1BIT)  # Create a display instance (8-level grayscale)
+# Create the display object. INKPLATE_1BIT means black and white only.
+inkplate = Inkplate(Inkplate.INKPLATE_1BIT)
 
-inkplate.begin()  # Initialize the display
+# Start the display hardware. Call this once, at the start.
+inkplate.begin()
 
-inkplate.set_text_size(2)  # Scale up the font size
+# The empty frame buffer is white. begin() has already cleared it.
 
-inkplate.set_cursor(380, 350)  # Set the cursor from where the text will be written
+# Where the text starts: 10 pixels from the left, 10 from the top
+inkplate.set_cursor(10, 10)
 
-inkplate.print("Hello world!")  # Print to the display buffer
+# The built-in letters are 24 pixels tall. Size 3 makes them three times bigger.
+inkplate.set_text_size(3)
 
-inkplate.display()  # Display what is drawn to the buffer
+# Write the text into the frame buffer
+inkplate.print("Hello World!")
+
+# Send the frame buffer to the screen
+inkplate.display()
