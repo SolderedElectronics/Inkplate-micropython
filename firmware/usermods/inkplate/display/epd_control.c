@@ -11,13 +11,16 @@ void epd_vscan_start(const board_config_t *cfg)
 {
     fast_pin_t ckv = epd_resolve_pin(cfg->pin_ckv);
 
+    // CKV low pulses here are 1 us, not 0: Arduino's delayMicroseconds(0) still pays for an
+    // esp_timer_get_time() call, while esp_rom_delay_us(0) returns almost at once. That pulse
+    // was too short for the gate driver; Inkplate6FLICK stopped driving after a few frames.
     // Start a vertical scan pulse.
     epd_fast_pin_set(ckv);
     esp_rom_delay_us(7);
     expander_bridge_write(cfg->pin_spv.expander_addr, cfg->pin_spv.pin, 0);
     esp_rom_delay_us(10);
     epd_fast_pin_clear(ckv);
-    esp_rom_delay_us(0);
+    esp_rom_delay_us(1);
     epd_fast_pin_set(ckv);
     esp_rom_delay_us(8);
     expander_bridge_write(cfg->pin_spv.expander_addr, cfg->pin_spv.pin, 1);
@@ -25,15 +28,15 @@ void epd_vscan_start(const board_config_t *cfg)
 
     // Pulse through 3 scan lines that end up being invisible.
     epd_fast_pin_clear(ckv);
-    esp_rom_delay_us(0);
+    esp_rom_delay_us(1);
     epd_fast_pin_set(ckv);
     esp_rom_delay_us(18);
     epd_fast_pin_clear(ckv);
-    esp_rom_delay_us(0);
+    esp_rom_delay_us(1);
     epd_fast_pin_set(ckv);
     esp_rom_delay_us(18);
     epd_fast_pin_clear(ckv);
-    esp_rom_delay_us(0);
+    esp_rom_delay_us(1);
     epd_fast_pin_set(ckv);
 }
 
