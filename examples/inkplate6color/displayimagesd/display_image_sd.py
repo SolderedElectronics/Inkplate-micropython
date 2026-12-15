@@ -1,81 +1,37 @@
-"""Example showing how to initialize an SD card and render an image located on it."""
+# Show a colour picture from the microSD card on the Inkplate 6COLOR.
+# Connection: a microSD card in the slot on the board, with a file called coastal-town.jpg on it.
+# Picture:    A coastal town, from the Inkplate examples on GitHub, 600 x 448 pixels.
+# Board:      Soldered Inkplate 6COLOR, running the Inkplate MicroPython firmware
+# Library:    inkplate6_color, installed with mpremote mip
 
-# Include needed libraries
+# Pull in the os module for files, and the Inkplate library
+import os
 from inkplate6_color import Inkplate
 
-from os import listdir, stat
-
-# Create Inkplate object
+# The object that stands for the screen
 inkplate = Inkplate()
 
-# Initialize the display, needs to be called only once
+# The name of the picture on the card. It can be a JPG, PNG or BMP file.
+PICTURE_NAME = "/sd/coastal-town.jpg"
+
+# Start the display. begin() leaves the frame buffer empty and white.
 inkplate.begin()
+inkplate.set_text_color(inkplate.BLACK)
+inkplate.set_text_size(1)
 
-# Initializes the SD card.
-#
-# Parameters:
-# - fastboot (bool, default=False):
-#     If True, performs a soft reboot immediately after SD card initialization
-#     (only on cold start or hard reset). This significantly improves SD card
-#     read speeds—typically doubling performance.
-#
-# Note:
-# - This function must be called before accessing files on the SD card.
-# - The fastboot option has no effect if the device is already running.
-inkplate.init_sd_card(fast_boot=True)
-
-# This prints all the files on card
-print(listdir("/sd"))
-
-
-# Draw an image on the screen.
-#
-# Parameters:
-# - path: File path to the image. Supports local paths (e.g., from SD card) or URLs.
-#         Supported formats: JPG, PNG, BMP.
-#
-# - x0: X-coordinate of the top-left corner where the image will be displayed.
-#
-# - y0: Y-coordinate of the top-left corner where the image will be displayed.
-#
-# - invert (bool, default=False): If True, inverts the image colors.
-#
-# - dither (bool, default=False): If True, applies a dithering algorithm to
-#   the image for better grayscale rendering.
-#
-# - kernel_type (int): Specifies the dithering algorithm to use.
-#     Available options:
-#       Inkplate.KERNEL_FLOYD_STEINBERG = 0
-#       Inkplate.KERNEL_JJN             = 1
-#       Inkplate.KERNEL_STUCKI          = 2
-#       Inkplate.KERNEL_BURKES          = 3
-#
-# Performance Notes:
-# - JPG: ~3 seconds (or ~14s with dithering)
-# - PNG: ~9 seconds (or ~19s with dithering)
-# - BMP: ~20 seconds (or ~40s with dithering)
-# - Maximum image file size: ~800kB
-#
-# Example usage:
-IMAGE_PATH = "sd/image.jpg"
-try:
-    stat(IMAGE_PATH)
-except OSError:
-    print("Image not found on SD card: {}".format(IMAGE_PATH))
-    print("Copy an image to that path on the SD card, or change IMAGE_PATH above.")
+# Mount the card, under the folder /sd. If it did not mount, say so.
+inkplate.init_sd_card()
+if "sd" not in os.listdir("/"):
+    inkplate.print_text(20, 20, "SD card error!")
 else:
-    inkplate.draw_image(
-        IMAGE_PATH,
-        0,
-        0,
-        invert=False,
-        dither=True,
-        kernel_type=Inkplate.KERNEL_FLOYD_STEINBERG,
-    )
+    # Draw the picture with its top left corner at 0, 0, which fills the screen, because the
+    # picture is 600 x 448 pixels. dither=True mixes the seven colours as dots.
+    # If this fails, say so.
+    try:
+        inkplate.draw_image(PICTURE_NAME, 0, 0, dither=True)
+    except OSError:
+        inkplate.print_text(20, 20, "Could not open " + PICTURE_NAME)
 
-# Show the image from the buffer
+# Send the frame buffer to the screen, then let the card sleep
 inkplate.display()
-
 inkplate.sd_card_sleep()
-# To turn it back on, use:
-# inkplate.sd_card_wake()

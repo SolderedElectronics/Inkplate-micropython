@@ -469,7 +469,7 @@ class Inkplate(ImagePaletteMixin):
 
     def _print_text(self, framebuf, x0, y0, string, size, color, text_wrap=False):
         display_width = self._width
-        color = min(max(color, 0), 5)
+        color = min(max(color, 0), 6)
 
         x = int(x0)
         y = int(y0)
@@ -600,10 +600,11 @@ class Inkplate(ImagePaletteMixin):
         self.VBAT_EN.digital_write(1)
         # Probably unnecessary since MicroPython is slow, but delay anyway.
         time.sleep_ms(5)
-        value = self.VBAT.read()
+        # read_uv() uses the chip's own ADC calibration, as analogReadMilliVolts() does in Arduino
+        microvolts = self.VBAT.read_uv()
         self.VBAT_EN.digital_write(0)
-        result = (value / 4095.0) * 1.1 * 3.548133892 * 2
-        return result
+        # The voltage divider halves the battery voltage
+        return microvolts * 2 / 1000000
 
     def draw_bitmap(self, x, y, data, w, h, c=BLACK):
         inkplate.gfx_draw_bitmap(
