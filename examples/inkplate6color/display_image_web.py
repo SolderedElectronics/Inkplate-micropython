@@ -1,89 +1,44 @@
-"""Example showing how to connect to WiFi and render an image from a URL."""
+# Download a colour picture from the web and show it on the Inkplate 6COLOR.
+# Connection: none. Needs a Wi-Fi network.
+# Picture:    A coastal town, from the Inkplate examples on GitHub, 600 x 448 pixels.
+# Board:      Soldered Inkplate 6COLOR, running the Inkplate MicroPython firmware
+# Library:    inkplate6_color, installed with mpremote mip
 
-# Include needed libraries
-import network
+# Pull in the modules for the pauses and the Wi-Fi, and the Inkplate library
 import time
+import network
 from inkplate6_color import Inkplate
 
-# WiFi credentials (replace with your own)
-SSID = "YOUR_SSID_HERE"
-PASSWORD = "YOUR_PASSWORD_HERE"
+# The name and the password of your Wi-Fi network
+ssid = ""
+password = ""
 
+# The web address of the picture. It has to point straight at a JPG, PNG or BMP file.
+PICTURE_URL = "https://learn.soldered.com/inkplate-6color/files/coastal-town.jpg"
 
-# Connects to a WiFi network using given SSID and PASSWORD.
-#
-# Returns:
-# - True if successfully connected
-# - False if connection fails within the timeout period
-#
-# Notes:
-# - Timeout is set to 30 seconds
-# - Prints network IP config on success
-def do_connect():
-    sta_if = network.WLAN(network.STA_IF)
-    if not sta_if.isconnected():
-        print("Connecting to network...")
-        sta_if.active(True)
-        sta_if.connect(SSID, PASSWORD)
-
-        timeout = 30  # seconds
-        start = time.ticks_ms()
-        while not sta_if.isconnected():
-            if time.ticks_diff(time.ticks_ms(), start) > timeout * 1000:
-                print("Failed to connect within timeout")
-                return False
-            time.sleep(0.5)
-    print("Network config:", sta_if.ifconfig())
-    return True
-
-
-# Create Inkplate object
+# The object that stands for the screen
 inkplate = Inkplate()
 
-# Initialize the display, needs to be called only once
+# Start the display. begin() leaves the frame buffer empty and white.
 inkplate.begin()
+inkplate.set_text_color(inkplate.BLACK)
+inkplate.set_text_size(1)
 
-# Connect to WiFi
-if not do_connect():
-    raise SystemExit("WiFi connection failed")
+# Join the Wi-Fi network
+station = network.WLAN(network.STA_IF)
+station.active(True)
+station.connect(ssid, password)
+while not station.isconnected():
+    time.sleep(0.5)
 
-# Draw an image on the screen.
-#
-# Parameters:
-# - path: File path to the image. Supports local paths (e.g., from SD card) or URLs.
-#         Supported formats: JPG, PNG, BMP.
-#
-# - x0: X-coordinate of the top-left corner where the image will be displayed.
-#
-# - y0: Y-coordinate of the top-left corner where the image will be displayed.
-#
-# - invert (bool, default=False): If True, inverts the image colors.
-#
-# - dither (bool, default=False): If True, applies a dithering algorithm to
-#   the image for better grayscale rendering.
-#
-# - kernel_type (int): Specifies the dithering algorithm to use.
-#     Available options:
-#       Inkplate.KERNEL_FLOYD_STEINBERG = 0
-#       Inkplate.KERNEL_JJN             = 1
-#       Inkplate.KERNEL_STUCKI          = 2
-#       Inkplate.KERNEL_BURKES          = 3
-#
-# Performance Notes:
-# - JPG: ~3 seconds (or ~14s with dithering)
-# - PNG: ~9 seconds (or ~19s with dithering)
-# - BMP: ~20 seconds (or ~40s with dithering)
-# - Maximum image file size: ~800kB
-#
-# Example usage:
-inkplate.draw_image(
-    "https://i.imgur.com/nSExTGr.jpeg",  # URL to image
-    0,
-    0,  # X, Y position
-    invert=False,  # Do not invert colors
-    dither=True,  # Enable dithering
-    kernel_type=Inkplate.KERNEL_FLOYD_STEINBERG,  # Dithering algorithm
-)
+# Download the picture and draw it with its top left corner at 0, 0, which fills the screen,
+# because the picture is 600 x 448 pixels. dither=True mixes the seven colours as dots.
+# If the download or the drawing fails, say so.
+try:
+    inkplate.draw_image(PICTURE_URL, 0, 0, dither=True)
+except OSError:
+    inkplate.print_text(20, 20, "Could not download the picture")
 
-# Show the image from the internal buffer
+# Send the frame buffer to the screen, then turn the Wi-Fi off to save power
 inkplate.display()
+station.active(False)

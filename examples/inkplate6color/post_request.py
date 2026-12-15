@@ -1,91 +1,71 @@
-"""Connect to WiFi and POST a field value to ThingSpeak over a socket."""
+# Send the battery voltage of the Inkplate 6COLOR to a test server in a POST request, and show the answer.
+# Connection: none. Needs a Wi-Fi network.
+# Board:      Soldered Inkplate 6COLOR, running the Inkplate MicroPython firmware
+# Library:    inkplate6_color, installed with mpremote mip
 
-from inkplate6_color import Inkplate
-import network
-import socket
+# Pull in the modules for the pauses, the Wi-Fi and web requests, and the Inkplate library
 import time
+import network
+import requests
+from inkplate6_color import Inkplate
 
-# Replace with your credentials
-SSID = ""
-PASSWORD = ""
+# The name and the password of your Wi-Fi network
+ssid = ""
+password = ""
 
-# ThingSpeak Write API key
-API_KEY = ""
+# The test server. It accepts what you send and answers as if it had saved it, but it keeps nothing.
+SERVER_URL = "https://jsonplaceholder.typicode.com/posts"
 
-# Initialize Inkplate
+# The object that stands for the screen
 inkplate = Inkplate()
+
+
+# Stop with a message on the screen
+def fail(message):
+    inkplate.print_text(20, 20, message)
+    inkplate.display()
+    raise SystemExit
+
+
+# Start the display. begin() leaves the frame buffer empty and white.
 inkplate.begin()
+inkplate.set_text_color(inkplate.BLACK)
+inkplate.set_text_size(1)
 
+# Join the Wi-Fi network
+station = network.WLAN(network.STA_IF)
+station.active(True)
+station.connect(ssid, password)
+while not station.isconnected():
+    time.sleep(0.5)
 
-def do_connect():
-    connected = False
-    sta_if = network.WLAN(network.STA_IF)
-    if not sta_if.isconnected():
-        print("Connecting to network...")
-        sta_if.active(True)
-        try:
-            sta_if.connect(SSID, PASSWORD)
-        except Exception as e:
-            print(f"Wi-Fi connect error: {e}\n")
-            print("Check your credentials!")
-        else:
-            timeout = 30  # seconds
-            start = time.ticks_ms()
+# Read the battery voltage, as in T11, and turn it into text with two decimals
+voltage_text = "{:.2f}".format(inkplate.read_battery())
 
-            while not sta_if.isconnected():
-                if time.ticks_diff(time.ticks_ms(), start) > timeout * 1000:
-                    print("Failed to connect within timeout")
-                    break
-                time.sleep(0.5)
-            else:
-                connected = True
-    else:
-        connected = True
+# Build the message to send: a dictionary with two names and their values
+message = {"title": "Inkplate battery", "body": voltage_text + " V"}
 
-    if connected:
-        print(f"CONNECTED: \n{sta_if.ifconfig()}")
-        return True
-    else:
-        return False
+# Send it with a POST request. json=message turns the dictionary into JSON text and tells the
+# server that the body is JSON. If the request never reaches the server, say so.
+try:
+    response = requests.post(SERVER_URL, json=message)
+except OSError:
+    fail("Could not reach the server")
 
+# Read the answer: the server sends back what it received, and adds an id of its own
+status = response.status_code
+answer = response.json()
+response.close()
+server_id = answer["id"]
 
-# Function to sent HTTP Post request
-def http_post(url, data, host):
-    addr = socket.getaddrinfo(host, 80)[0][-1]
-    s = socket.socket()  # Create a TCP socket
-    s.connect(addr)  # Connect to server (ThingSpeak)
+# Draw the result: one line for each value, all in the same size
+inkplate.set_text_size(2)
+inkplate.set_text_color(inkplate.BLUE)
+inkplate.print_text(60, 56, "POST request")
+inkplate.set_text_color(inkplate.BLACK)
+inkplate.print_text(60, 156, "Sent: " + voltage_text + " V")
+inkplate.print_text(60, 236, "Status: " + str(status))
+inkplate.print_text(60, 316, "Server id: " + str(server_id))
 
-    # Build HTTP POST request
-    request = (
-        "POST /update HTTP/1.1\r\n"  # Method (POST), path (/update), protocol (HTTP/1.1)
-        "Host: " + host + "\r\n"  # Specify host
-        "Content-Type: application/x-www-form-urlencoded\r\n"  # Data format to send
-        "Content-Length: " + str(len(data)) + "\r\n"  # Content length
-        "Connection: close\r\n\r\n"  # Close connection after response + end of header
-         + data  # The actual data
-    )
-
-    s.send(bytes(request, "utf8"))  # Send full HTTP request
-    res = ""
-    while True:
-        buf = s.recv(100)  # Read server response
-        if not buf:
-            break
-        res += str(buf, "utf8")
-
-    s.close()  # Close the socket
-    return res  # Return server Response
-
-
-# Connect to WiFi
-if not do_connect():
-    raise SystemExit("WiFi connection failed")
-
-# Example: update field1 with value 125
-payload = "api_key={}&field1={}".format(API_KEY, 125)
-
-response = http_post("http://api.thingspeak.com/update", payload, "api.thingspeak.com")
-
-# Display HTTP response data
-inkplate.print(response)
+# Send the frame buffer to the screen
 inkplate.display()
