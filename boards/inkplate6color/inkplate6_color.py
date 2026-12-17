@@ -324,6 +324,15 @@ class Inkplate(ImagePaletteMixin):
     def rtc_get_rtc_data(self):
         return self._rtc.get_data()
 
+    def rtc_set_alarm(self, second=None, minute=None, hour=None, day=None, weekday=None):
+        self._rtc.set_alarm(second, minute, hour, day, weekday)
+
+    def rtc_check_alarm_flag(self):
+        return self._rtc.check_alarm_flag()
+
+    def rtc_clear_alarm_flag(self):
+        self._rtc.clear_alarm_flag()
+
     def clean(self):
         if not self._panel_state:
             return

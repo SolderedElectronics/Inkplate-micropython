@@ -8,6 +8,11 @@ RTC_I2C_ADDR = const(0x51)
 _RTC_RAM_BYTE = const(0x03)
 _RTC_DAY_ADDR = const(0x07)
 _RTC_SECOND_ADDR = const(0x04)
+_RTC_CTRL_2 = const(0x01)
+_RTC_SECOND_ALARM = const(0x0B)
+_ALARM_OFF = const(0x80)  # AEN bit: this field takes no part in the alarm
+_ALARM_AIE = const(0x80)  # Control_2: the alarm pulls the INT pin low
+_ALARM_AF = const(0x40)  # Control_2: the alarm has gone off
 
 
 def _dec_to_bcd(val):
@@ -80,3 +85,36 @@ class RTC:
             "month": month,
             "year": year,
         }
+
+    def set_alarm(self, second=None, minute=None, hour=None, day=None, weekday=None):
+        """Set the alarm. It goes off when every field that is not None matches the clock."""
+
+        def field(value):
+            return _ALARM_OFF if value is None else _dec_to_bcd(value)
+
+        # Turn on the INT output and clear an old alarm, as the Arduino library does
+        self._i2c.writeto(RTC_I2C_ADDR, bytearray([_RTC_CTRL_2, _ALARM_AIE]))
+        self._i2c.writeto(
+            RTC_I2C_ADDR,
+            bytearray(
+                [
+                    _RTC_SECOND_ALARM,
+                    field(second),
+                    field(minute),
+                    field(hour),
+                    field(day),
+                    field(weekday),
+                ]
+            ),
+        )
+
+    def check_alarm_flag(self):
+        """True once the alarm has gone off, until clear_alarm_flag()."""
+        self._i2c.writeto(RTC_I2C_ADDR, bytearray([_RTC_CTRL_2]))
+        return bool(self._i2c.readfrom(RTC_I2C_ADDR, 1)[0] & _ALARM_AF)
+
+    def clear_alarm_flag(self):
+        """Clear the alarm flag, which lets the INT pin go high again."""
+        self._i2c.writeto(RTC_I2C_ADDR, bytearray([_RTC_CTRL_2]))
+        ctrl = self._i2c.readfrom(RTC_I2C_ADDR, 1)[0] & ~_ALARM_AF
+        self._i2c.writeto(RTC_I2C_ADDR, bytearray([_RTC_CTRL_2, ctrl]))
